@@ -159,8 +159,12 @@ function drill(delta=0) {
   animate(turn);
   refresh();
 }
+function cargoValue() {
+  const base = s.bag.reduce((sum,i)=>sum+items[i][3],0);
+  return {base,total:Math.round(base*(1+s.levels[6]*.18))};
+}
 function surface() {
-  const gain = Math.round(s.bag.reduce((sum,i)=>sum+items[i][3],0)*(1+s.levels[6]*.18));
+  const gain = cargoValue().total;
   s.money = Math.min(LIMIT,s.money+gain);
   if (s.row) s.sold++;
   s.bag = []; s.trail = []; s.x = 0; s.row = 0; s.depth = 0; s.heat = 0; s.fuel = fuelMax(); auto = false;
@@ -355,6 +359,30 @@ function meter(id,value,max) {
   el(id).value=clamp(value,max);
   el(id+'Text').textContent=value+'/'+max;
 }
+const manifest = document.createElement('details');
+const manifestTitle = node('summary','',manifest);
+const manifestList = node('ul','',manifest);
+manifest.style.margin='0 10px 10px';
+el('home').parentElement.after(manifest);
+
+function updateManifest() {
+  const {base,total} = cargoValue();
+  el('home').textContent=t('home')+(s.bag.length?' · '+total+' G':'');
+  manifest.hidden = s.bag.length===0;
+  manifestTitle.textContent=tx('積荷の売却内訳','Cargo sale breakdown')+' · '+total+' G';
+  if(manifest.hidden) {
+    manifest.open=false;
+    return;
+  }
+  const counts=items.map(()=>0);
+  for(const i of s.bag) counts[i]++;
+  manifestList.replaceChildren();
+  counts.forEach((count,i)=>{
+    if(count) node('li',name(i)+' · '+items[i][3]+' G × '+count+' = '+items[i][3]*count+' G',manifestList);
+  });
+  if(total>base) node('li',tx('精錬ボーナス','Refinery bonus')+' +'+(total-base)+' G',manifestList);
+}
+
 function updateHUD() {
   document.documentElement.lang=s.lang;
   el('lang').textContent=en()?'日本語':'EN';
@@ -365,6 +393,7 @@ function updateHUD() {
   el('auto').setAttribute('aria-pressed',String(auto));
   meter('fuel',s.fuel,fuelMax());meter('load',s.bag.length,capacity());meter('heat',s.heat,heatMax());
   el('status').textContent=status()+(storageOK?'':tx(' 端末内セーブが使えません。',' Local storage is unavailable.'));
+  updateManifest();
   updateStats();
 }
 function refresh(force=false) {
