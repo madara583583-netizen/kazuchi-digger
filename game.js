@@ -188,12 +188,14 @@ function drill(delta=0) {
   const nextHeat=Math.max(0,s.heat+heat-(power==='coolant'?10:0));
   const blocked = s.bag.length>=capacity() ? 'cargo' : s.fuel<cost?'fuel':nextHeat>heatMax()?'heat':'';
   if (blocked) {
+    if (window.KazuchiMetrics?.started) window.KazuchiMetrics.action(blocked);
     auto = false;
     s.stop = blocked;
     status = () => t(blocked)+tx('の限界。帰還して補給・強化しよう。',' limit reached. Surface to resupply and upgrade.');
     refresh();
     return;
   }
+  window.KazuchiMetrics?.action('mining');
   const i = deposit(x,y,depth);
   s.trail.push(x);
   if(s.trail.length>8) s.trail.shift();
@@ -434,6 +436,7 @@ document.body.appendChild(returnReview);
 
 function reviewReturn() {
   if(returnReview.open) return;
+  if (window.KazuchiMetrics?.started) window.KazuchiMetrics.action('surface');
   auto=false;
   updateHUD();
   returnReview.replaceChildren();
