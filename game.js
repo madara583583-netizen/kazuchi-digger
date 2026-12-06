@@ -38,7 +38,7 @@ const LIMIT = Number.MAX_SAFE_INTEGER;
 const initial = () => ({
   version:1, lang:'ja', seed:Math.floor(Math.random()*4294967296), x:0, row:0, depth:0, best:0,
   shaft:0, money:0, fuel:24, heat:0, stamp:Date.now(), starts:1, seconds:0, sold:0, stop:'',
-  levels:[1,1,1,1,0,0,0], bag:[], found:items.map(()=>0), relic:true, lens:true
+  levels:[1,1,1,1,0,0,0], trail:[], bag:[], found:items.map(()=>0), relic:true, lens:true
 });
 function integer(value, min, max, fallback) {
   return Number.isSafeInteger(value) && value >= min && value <= max ? value : fallback;
@@ -50,6 +50,11 @@ function parse(raw) {
   for (const name of ['row','depth','best','shaft','money','stamp','starts','seconds','sold']) safe[name] = integer(value[name],0,LIMIT,safe[name]);
   safe.seed = integer(value.seed,0,4294967295,safe.seed);
   safe.x = integer(value.x,-7,7,0);
+  const trail = safe.row && Array.isArray(value.trail) ? value.trail.slice(-Math.min(8,safe.row)) : [];
+  if (safe.row) {
+    safe.trail = trail.length && trail.every((x,i)=>Number.isInteger(x) && Math.abs(x)<=7 && (!i || Math.abs(x-trail[i-1])<=1)) &&
+      trail[trail.length-1]===safe.x ? trail : [safe.x];
+  }
   safe.levels = slots.map((_,i)=>integer(value.levels[i],i<4?1:0,30,safe.levels[i]));
   safe.bag = value.bag.slice(0,148).filter(i=>integer(i,0,items.length-1,-1)>=0).slice(0,8+4*safe.levels[2]);
   safe.found = items.map((_,i)=>integer(value.found[i],0,LIMIT,0));
@@ -133,9 +138,10 @@ function zone(x,y,depth) {
 }
 function drill(delta=0) {
   const x = Math.max(-7,Math.min(7,s.x+delta)), y = s.row+1;
+  const turn = x-s.x;
   const depth = Math.min(LIMIT,s.depth+4+(s.levels[0]-1)*2);
   const heat = Math.max(0,Math.min(16,2+Math.floor(depth/22))-Math.floor((s.levels[3]-1)/2)-(s.found[7]&&s.relic?2:0));
-  const cost = Math.min(5,1+Math.floor(depth/75)+(delta!==0?1:0));
+  const cost = Math.min(5,1+Math.floor(depth/75)+(turn!==0?1:0));
   const blocked = s.bag.length>=capacity() ? 'cargo' : s.fuel<cost?'fuel':s.heat+heat>heatMax()?'heat':'';
   if (blocked) {
     auto = false;
@@ -145,17 +151,19 @@ function drill(delta=0) {
     return;
   }
   const i = deposit(x,y,depth);
+  s.trail.push(x);
+  if(s.trail.length>8) s.trail.shift();
   s.x = x; s.row = y; if (y%6===0) s.shaft = Math.max(s.shaft,y); s.depth = depth; s.best = Math.max(s.best,depth);
   s.fuel -= cost; s.heat += heat; s.bag.push(i); s.found[i]++;
   status = () => (items[i][5]==='common'?'':'◆ ')+tx('発見 ','Found ')+name(i)+' · '+t(items[i][5]);
-  animate(delta);
+  animate(turn);
   refresh();
 }
 function surface() {
   const gain = Math.round(s.bag.reduce((sum,i)=>sum+items[i][3],0)*(1+s.levels[6]*.18));
   s.money = Math.min(LIMIT,s.money+gain);
   if (s.row) s.sold++;
-  s.bag = []; s.x = 0; s.row = 0; s.depth = 0; s.heat = 0; s.fuel = fuelMax(); auto = false;
+  s.bag = []; s.trail = []; s.x = 0; s.row = 0; s.depth = 0; s.heat = 0; s.fuel = fuelMax(); auto = false;
   tell('帰還完了。売却 '+gain+' G','Resupplied. Sold for '+gain+' G.');
   draw(); refresh();
 }
@@ -186,7 +194,7 @@ function draw(offset=0,turn=0,sparks=0) {
         continue;
       }
       const n=hash(x,y), z=zone(x,y,s.depth+r*4);
-      const tunnel = y<=s.row && Math.abs(x-s.x)<=0 && r>=-3;
+      const tunnel = s.trail[s.trail.length-1+r]===x;
       const colors = tunnel?['#101c28','#20303c','#334352']:
         z==='ruin'?['#302845','#4c3b60','#745483']:z==='cave'?['#132d37','#214554','#397080']:
         z==='crystal'?['#293047','#39445d','#4e5d77']:z==='slate'?['#293745','#3b4a55','#536678']:['#463530','#60463b','#806047'];
@@ -203,6 +211,16 @@ function draw(offset=0,turn=0,sparks=0) {
         rect('#fff1cd',px+8,py+6,2,2);
       }
       if(z==='ruin' && !tunnel) rect('#af83a6',px+2,py+13,16,1);
+    }
+  }
+  // Open a diagonal passage between consecutive cut tiles.
+  for(let r=-2;r<=0;r++) {
+    const from=s.trail[s.trail.length-2+r], to=s.trail[s.trail.length-1+r];
+    if(from===undefined || to===undefined || from===to) continue;
+    const middle=(r+3)*h+offset;
+    for(let dy=-7;dy<=7;dy++) {
+      const x=(8+from+(to-from)*(dy+7)/14)*w+10;
+      rect('#101c28',x-4,middle+dy,8,2);
     }
   }
   if(s.row===0) {
@@ -252,6 +270,7 @@ function action(parent,label,fn,disabled=false) {
 function enterShaft() {
   if(s.row || !s.shaft) return;
   s.row=s.shaft;
+  s.trail=[s.x];
   s.depth=Math.min(LIMIT,s.shaft*4);
   s.best=Math.max(s.best,s.depth);
   tell('昇降機で到着。未踏の層を掘り進もう。','Lift arrived. Drill into unexplored layers.');
