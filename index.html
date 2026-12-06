@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c1724">
 <title>KAZUCHI DIGGER – INFINITE DEPTHS</title>
 <link rel="stylesheet" href="game.css">
-<script defer src="game.js?v=mining-tools"></script>
+<script defer src="game.js?v=field-pickups"></script>
 <style>
 #return-review{box-sizing:border-box;width:min(92vw,480px);max-height:85vh;overflow:auto;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 #return-review::backdrop{background:#081019c9}
@@ -22,6 +22,7 @@
 #live-cargo li{font-size:.78rem;padding:2px 6px;border:1px solid var(--line);border-inline-start:3px solid var(--ore,var(--line));border-radius:4px}
 #mining-tools{display:flex;flex-wrap:wrap;gap:5px;padding:0 8px 8px}
 #mining-tools button{flex:1;padding-inline:5px}
+#pickup-guide{flex:2;font-size:.78rem;align-self:center}
 #mining-event{margin:0 8px 8px;font-size:.85rem;color:var(--gold)}
 </style>
 </head>
@@ -39,8 +40,7 @@
 </div>
 <div id="mining-tools">
 <button id="valuable" aria-pressed="false">高額優先</button>
-<button id="boost">ブースト</button>
-<button id="blast">範囲爆弾</button>
+<span id="pickup-guide"></span>
 </div>
 <p id="mining-event" role="status" hidden></p>
 <section id="live-cargo" aria-labelledby="live-cargo-title" hidden>
