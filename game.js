@@ -37,7 +37,7 @@ const key = 'kazuchi-digger.alpha.save.v1';
 const LIMIT = Number.MAX_SAFE_INTEGER;
 const initial = () => ({
   version:1, lang:'ja', seed:Math.floor(Math.random()*4294967296), x:0, row:0, depth:0, best:0,
-  shaft:0, money:0, fuel:24, heat:0, stamp:Date.now(), starts:1, seconds:0, sold:0, stop:'',
+  shaft:0, valuable:false, boost:0, boostUsed:false, blastUsed:false, blasted:[], event:'', money:0, fuel:24, heat:0, stamp:Date.now(), starts:1, seconds:0, sold:0, stop:'',
   levels:[1,1,1,1,0,0,0], trail:[], bag:[], found:items.map(()=>0), relic:true, lens:true
 });
 function integer(value, min, max, fallback) {
@@ -63,6 +63,13 @@ function parse(raw) {
   safe.heat = integer(value.heat,0,40+12*safe.levels[3],0);
   safe.lang = value.lang === 'en' ? 'en' : 'ja';
   safe.stop = ['fuel','cargo','heat'].includes(value.stop) ? value.stop : '';
+  safe.valuable = value.valuable===true;
+  safe.boost = integer(value.boost,0,6,0);
+  safe.boostUsed = value.boostUsed===true || safe.boost>0;
+  safe.blastUsed = value.blastUsed===true;
+  safe.blasted = safe.row && safe.blastUsed && Array.isArray(value.blasted) ?
+    [...new Set(value.blasted.filter(x=>Number.isInteger(x) && Math.abs(x)<=7 && Math.abs(x-safe.x)===1))].slice(0,2) : [];
+  safe.event = ['coolant','supply'].includes(value.event) ? value.event : '';
   safe.relic = value.relic !== false;
   safe.lens = value.lens !== false;
   return safe;
@@ -136,12 +143,61 @@ function zone(x,y,depth) {
   if (y<=0) return 'surface';
   return room(x,y) || (depth<30?'soil':depth<120?'slate':'crystal');
 }
+function nextDepth() {return Math.min(LIMIT,s.depth+4+(s.levels[0]-1)*2);}
+function cutCost(turn,depth) {return Math.min(5,1+Math.floor(depth/75)+(turn!==0?1:0));}
+function autoDirection() {
+  if(!s.valuable) return 0;
+  const depth=nextDepth();
+  let direction=0;
+  let best=items[deposit(s.x,s.row+1,depth)][3];
+  for(const turn of [-1,1]) {
+    const x=s.x+turn;
+    if(Math.abs(x)>7 || cutCost(turn,depth)>s.fuel) continue;
+    const value=items[deposit(x,s.row+1,depth)][3];
+    if(value>best) {best=value;direction=turn;}
+  }
+  return direction;
+}
+function collect(i) {
+  s.bag.push(i);
+  s.found[i]=Math.min(LIMIT,s.found[i]+1);
+}
+function miningEvent() {
+  if(s.row%5!==0) return;
+  s.event=hash(s.x,s.row,81)<.5?'coolant':'supply';
+  if(s.event==='coolant') s.heat=Math.max(0,s.heat-10);
+  else s.fuel=Math.min(fuelMax(),s.fuel+4);
+}
+function activateBoost() {
+  if(s.boostUsed || returnReview.open) return;
+  s.boostUsed=true;
+  s.boost=6;
+  tell('ブースト起動。次の6区画は低発熱、オート採掘も加速。','Boost active for six cuts. Less heat and faster auto mining.');
+  refresh();
+}
+function blastTargets() {
+  return [s.x-1,s.x+1].filter(x=>Math.abs(x)<=7);
+}
+function blast() {
+  if(!s.row || s.blastUsed || returnReview.open || s.bag.length>=capacity()) return;
+  const targets=blastTargets().map(x=>({x,i:deposit(x,s.row,s.depth)}));
+  if(s.valuable) targets.sort((a,b)=>items[b.i][3]-items[a.i][3]);
+  const loaded=targets.slice(0,capacity()-s.bag.length);
+  s.blastUsed=true;
+  s.blasted=loaded.map(target=>target.x);
+  for(const target of loaded) collect(target.i);
+  const description=()=>loaded.map(target=>name(target.i)).join(' / ');
+  status=()=>tx('爆破で回収 ','Blast recovered ')+description();
+  animate(0,true);
+  refresh();
+}
 function drill(delta=0) {
   const x = Math.max(-7,Math.min(7,s.x+delta)), y = s.row+1;
   const turn = x-s.x;
-  const depth = Math.min(LIMIT,s.depth+4+(s.levels[0]-1)*2);
-  const heat = Math.max(0,Math.min(16,2+Math.floor(depth/22))-Math.floor((s.levels[3]-1)/2)-(s.found[7]&&s.relic?2:0));
-  const cost = Math.min(5,1+Math.floor(depth/75)+(turn!==0?1:0));
+  const depth = nextDepth();
+  const normalHeat = Math.max(0,Math.min(16,2+Math.floor(depth/22))-Math.floor((s.levels[3]-1)/2)-(s.found[7]&&s.relic?2:0));
+  const heat = s.boost ? Math.floor(normalHeat/2) : normalHeat;
+  const cost = cutCost(turn,depth);
   const blocked = s.bag.length>=capacity() ? 'cargo' : s.fuel<cost?'fuel':s.heat+heat>heatMax()?'heat':'';
   if (blocked) {
     auto = false;
@@ -154,7 +210,10 @@ function drill(delta=0) {
   s.trail.push(x);
   if(s.trail.length>8) s.trail.shift();
   s.x = x; s.row = y; if (y%6===0) s.shaft = Math.max(s.shaft,y); s.depth = depth; s.best = Math.max(s.best,depth);
-  s.fuel -= cost; s.heat += heat; s.bag.push(i); s.found[i]++;
+  s.fuel -= cost; s.heat += heat; collect(i);
+  s.blasted=[];
+  if(s.boost) s.boost--;
+  miningEvent();
   status = () => (items[i][5]==='common'?'':'◆ ')+tx('発見 ','Found ')+name(i)+' · '+t(items[i][5]);
   animate(turn);
   refresh();
@@ -173,6 +232,7 @@ function surface() {
   s.money = Math.min(LIMIT,s.money+gain);
   if (s.row) s.sold++;
   s.bag = []; s.trail = []; s.x = 0; s.row = 0; s.depth = 0; s.heat = 0; s.fuel = fuelMax(); auto = false;
+  s.boost=0; s.boostUsed=false; s.blastUsed=false; s.blasted=[]; s.event='';
   tell('帰還完了。売却 '+gain+' G','Resupplied. Sold for '+gain+' G.');
   draw(); refresh();
 }
@@ -203,7 +263,7 @@ function draw(offset=0,turn=0,sparks=0) {
         continue;
       }
       const n=hash(x,y), z=zone(x,y,s.depth+r*4);
-      const tunnel = s.trail[s.trail.length-1+r]===x;
+      const tunnel = s.trail[s.trail.length-1+r]===x || (r===0 && s.blasted.includes(x));
       const colors = tunnel?['#101c28','#20303c','#334352']:
         z==='ruin'?['#302845','#4c3b60','#745483']:z==='cave'?['#132d37','#214554','#397080']:
         z==='crystal'?['#293047','#39445d','#4e5d77']:z==='slate'?['#293745','#3b4a55','#536678']:['#463530','#60463b','#806047'];
@@ -250,13 +310,13 @@ function draw(offset=0,turn=0,sparks=0) {
   for(let i=0;i<4;i++) rect(i%2?'#edf1dc':'#8b9aab',px-8+i*2,py+3+i*2,16-i*4,2);
   if(sparks) for(let i=0;i<7;i++) rect(i%2?'#ffbd68':'#fff3bc',px+(hash(i,s.row)*2-1)*sparks,py+12+hash(i,s.row,1)*sparks,2,2);
 }
-function animate(delta) {
+function animate(delta,explosion=false) {
   cancelAnimationFrame(frame);
   const start=performance.now();
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) {draw();return;}
   const step=now=>{
     const p=Math.min(1,(now-start)/220);
-    draw(18*(1-p),-20*delta*(1-p),p<1?6+21*p:0);
+    draw(explosion?0:18*(1-p),-20*delta*(1-p),p<1?(explosion?28:6)+21*p:0);
     if(p<1) frame=requestAnimationFrame(step);
   };
   frame=requestAnimationFrame(step);
@@ -430,6 +490,16 @@ function updateHUD() {
   meter('fuel',s.fuel,fuelMax());meter('load',s.bag.length,capacity());meter('heat',s.heat,heatMax());
   el('status').textContent=status()+(storageOK?'':tx(' 端末内セーブが使えません。',' Local storage is unavailable.'));
   updateLiveCargo();
+  el('valuable').textContent=tx('高額優先','High value')+' '+(s.valuable?'ON':'OFF');
+  el('valuable').setAttribute('aria-pressed',String(s.valuable));
+  el('boost').disabled=s.boostUsed;
+  el('boost').textContent=tx('ブースト','Boost')+(s.boost?' · '+s.boost:s.boostUsed?' · 0':' · 1');
+  el('blast').disabled=!s.row || s.blastUsed || s.bag.length>=capacity();
+  el('blast').textContent=tx('範囲爆弾','Area bomb')+' · '+(s.blastUsed?'0':'1');
+  el('mining-event').hidden=!s.event;
+  el('mining-event').textContent=s.event==='coolant'?
+    tx('地下イベント：冷却水脈。熱を最大10冷却。','Underground event: coolant seam. Up to 10 heat removed.'):
+    tx('地下イベント：補給箱。燃料を最大4補給。','Underground event: supply cache. Up to 4 fuel restored.');
   if(s.bag.length) el('home').textContent=t('home')+' · '+cargoValue().total+' G';
   updateStats();
 }
@@ -443,7 +513,15 @@ el('left').addEventListener('click',()=>drill(-1));
 el('dig').addEventListener('click',()=>drill());
 el('right').addEventListener('click',()=>drill(1));
 el('home').addEventListener('click',reviewReturn);
-el('auto').addEventListener('click',()=>{auto=!auto;if(auto)drill();else refresh();});
+let lastAuto=performance.now();
+el('valuable').addEventListener('click',()=>{s.valuable=!s.valuable;refresh();});
+el('boost').addEventListener('click',activateBoost);
+el('blast').addEventListener('click',blast);
+el('auto').addEventListener('click',()=>{
+  auto=!auto;
+  if(auto) {lastAuto=performance.now();drill(autoDirection());}
+  else refresh();
+});
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
   tab=button.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(e=>e.setAttribute('aria-pressed',String(e===button)));
@@ -464,8 +542,11 @@ setInterval(()=>{
     lastTick=now;
     if(auto || now-lastActive<30000) {s.seconds++;updateStats();save();}
   }
-  if(auto) drill();
-},1050);
+  if(auto && now-lastAuto>=(s.boost?500:1000)) {
+    lastAuto=now;
+    drill(autoDirection());
+  }
+},250);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) {auto=false;save();updateHUD();}
   else {reward();lastTick=performance.now();refresh();}
