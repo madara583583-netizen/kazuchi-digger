@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1724">
+<title>KAZUCHI DIGGER – INFINITE DEPTHS</title>
+<link rel="stylesheet" href="game.css">
+<script defer src="game.js"></script>
+</head>
+<body>
+<header><div><h1>KAZUCHI <strong>DIGGER</strong></h1><p data-t="subtitle">INFINITE DEPTHS / 無限採掘</p></div><button id="lang" aria-label="Language">EN</button></header>
+<main>
+<section class="field" aria-label="Mining">
+<div class="telemetry"><div><span data-t="depth">深度</span><b id="depth">0 m</b></div><div><span data-t="record">最深記録</span><b id="record">0 m</b></div><div><span data-t="credits">所持金</span><b id="credits">0 G</b></div></div>
+<div class="viewport"><canvas id="mine" width="320" height="216" aria-label="Underground map"></canvas><div id="zone"></div></div>
+<div class="meters"><div><label for="fuel" data-t="fuel">燃料</label> <span id="fuelText"></span><progress id="fuel"></progress></div><div><label for="load" data-t="cargo">積載</label> <span id="loadText"></span><progress id="load"></progress></div><div><label for="heat" data-t="heat">熱</label> <span id="heatText"></span><progress id="heat"></progress></div></div>
+<p id="status" role="status">地下マップを読み込んでいます…</p>
+<div class="controls">
+<button id="left" aria-label="Left">◀</button><button id="dig" class="primary" data-t="dig">▼ 採掘</button><button id="right" aria-label="Right">▶</button>
+<button id="auto" aria-pressed="false">AUTO OFF</button><button id="home" data-t="home">地上へ帰還・売却</button>
+</div>
+<noscript>ゲームを動かすにはJavaScriptを有効にしてください。 / Enable JavaScript to play.</noscript>
+</section>
+<aside>
+<nav aria-label="Operations"><button data-tab="base" data-t="base" aria-pressed="true">拠点</button><button data-tab="book" data-t="book" aria-pressed="false">図鑑</button><button data-tab="data" data-t="data" aria-pressed="false">記録・設定</button></nav>
+<section id="panel"></section>
+</aside>
+</main>
+<footer>© Kazuchi <span>· α 0.1</span></footer>
+</body>
+</html>
