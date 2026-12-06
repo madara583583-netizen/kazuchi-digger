@@ -159,6 +159,11 @@ function drill(delta=0) {
   animate(turn);
   refresh();
 }
+function cargoCounts() {
+  const counts=items.map(()=>0);
+  for(const i of s.bag) counts[i]++;
+  return counts;
+}
 function cargoValue() {
   const base = s.bag.reduce((sum,i)=>sum+items[i][3],0);
   return {base,total:Math.round(base*(1+s.levels[6]*.18))};
@@ -379,9 +384,7 @@ function reviewReturn() {
       node('th',label,heading).scope='col';
     }
     const body=node('tbody','',table);
-    const counts=items.map(()=>0);
-    for(const i of s.bag) counts[i]++;
-    counts.forEach((count,i)=>{
+    cargoCounts().forEach((count,i)=>{
       if(!count) return;
       const row=node('tr','',body);
       const unit=items[i][3];
@@ -404,6 +407,18 @@ function reviewReturn() {
   returnReview.showModal();
 }
 
+function updateLiveCargo() {
+  el('live-cargo').hidden=s.bag.length===0;
+  el('live-cargo-title').textContent=tx('今回の採掘','Current haul')+' · '+s.bag.length+tx('個',' finds');
+  const list=el('live-cargo-list');
+  list.replaceChildren();
+  cargoCounts().forEach((count,i)=>{
+    if(!count) return;
+    const item=node('li',name(i)+' ×'+count,list);
+    item.style.setProperty('--ore',items[i][4]);
+  });
+}
+
 function updateHUD() {
   document.documentElement.lang=s.lang;
   el('lang').textContent=en()?'日本語':'EN';
@@ -414,6 +429,7 @@ function updateHUD() {
   el('auto').setAttribute('aria-pressed',String(auto));
   meter('fuel',s.fuel,fuelMax());meter('load',s.bag.length,capacity());meter('heat',s.heat,heatMax());
   el('status').textContent=status()+(storageOK?'':tx(' 端末内セーブが使えません。',' Local storage is unavailable.'));
+  updateLiveCargo();
   if(s.bag.length) el('home').textContent=t('home')+' · '+cargoValue().total+' G';
   updateStats();
 }

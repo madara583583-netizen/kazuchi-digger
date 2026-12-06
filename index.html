@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c1724">
 <title>KAZUCHI DIGGER – INFINITE DEPTHS</title>
 <link rel="stylesheet" href="game.css">
-<script defer src="game.js?v=return-review"></script>
+<script defer src="game.js?v=live-cargo"></script>
 <style>
 #return-review{box-sizing:border-box;width:min(92vw,480px);max-height:85vh;overflow:auto;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 #return-review::backdrop{background:#081019c9}
@@ -16,6 +16,10 @@
 #return-review th:first-child,#return-review td:first-child{text-align:left}
 #return-review .return-actions{display:flex;flex-wrap:wrap;gap:8px}
 #return-review .return-actions button{flex:1}
+#live-cargo{margin:0 8px 8px;padding:7px 9px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#live-cargo h2{margin:0 0 4px;font-size:.83rem}
+#live-cargo ul{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0;padding:0;list-style:none}
+#live-cargo li{font-size:.78rem;padding:2px 6px;border:1px solid var(--line);border-inline-start:3px solid var(--ore,var(--line));border-radius:4px}
 </style>
 </head>
 <body>
@@ -30,6 +34,10 @@
 <button id="left" aria-label="Left">◀</button><button id="dig" class="primary" data-t="dig">▼ 採掘</button><button id="right" aria-label="Right">▶</button>
 <button id="auto" aria-pressed="false">AUTO OFF</button><button id="home" data-t="home">帰還</button>
 </div>
+<section id="live-cargo" aria-labelledby="live-cargo-title" hidden>
+<h2 id="live-cargo-title"></h2>
+<ul id="live-cargo-list"></ul>
+</section>
 <noscript>ゲームを動かすにはJavaScriptを有効にしてください。 / Enable JavaScript to play.</noscript>
 </section>
 <aside>
