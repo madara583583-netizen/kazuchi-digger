@@ -3,7 +3,7 @@
 const el = id => document.getElementById(id);
 const labels = {
   subtitle:['INFINITE DEPTHS / 無限採掘','INFINITE DEPTHS'],depth:['深度','Depth'],record:['最深記録','Record'],credits:['所持金','Credits'],
-  fuel:['燃料','Fuel'],cargo:['積載','Cargo'],heat:['熱','Heat'],dig:['▼ 採掘','▼ Drill'],home:['地上へ帰還・売却','Surface & sell'],
+  fuel:['燃料','Fuel'],cargo:['積載','Cargo'],heat:['熱','Heat'],dig:['▼ 採掘','▼ Drill'],home:['帰還','Return'],
   base:['拠点','Base'],book:['図鑑','Codex'],data:['記録・設定','Stats & settings'],
   drill:['ドリル','Drill'],tank:['燃料タンク','Fuel tank'],bay:['貨物室','Cargo hold'],sink:['冷却装置','Cooling'],
   drone:['採掘ドローン','Mining drone'],lab:['研究所','Lab'],forge:['精錬所','Refinery'],
@@ -359,28 +359,49 @@ function meter(id,value,max) {
   el(id).value=clamp(value,max);
   el(id+'Text').textContent=value+'/'+max;
 }
-const manifest = document.createElement('details');
-const manifestTitle = node('summary','',manifest);
-const manifestList = node('ul','',manifest);
-manifest.style.margin='0 10px 10px';
-el('home').parentElement.after(manifest);
+const returnReview = document.createElement('dialog');
+returnReview.id='return-review';
+returnReview.setAttribute('aria-labelledby','return-title');
+document.body.appendChild(returnReview);
 
-function updateManifest() {
+function reviewReturn() {
+  if(returnReview.open) return;
+  auto=false;
+  updateHUD();
+  returnReview.replaceChildren();
+  const title=node('h2',tx('採掘成果','Mining results'),returnReview);
+  title.id='return-title';
   const {base,total} = cargoValue();
-  el('home').textContent=t('home')+(s.bag.length?' · '+total+' G':'');
-  manifest.hidden = s.bag.length===0;
-  manifestTitle.textContent=tx('積荷の売却内訳','Cargo sale breakdown')+' · '+total+' G';
-  if(manifest.hidden) {
-    manifest.open=false;
-    return;
+  if(s.bag.length) {
+    const table=node('table','',returnReview);
+    const heading=node('tr','',node('thead','',table));
+    for(const label of [tx('発見物','Find'),tx('個数','Qty'),tx('単価','Unit price'),tx('小計','Subtotal')]) {
+      node('th',label,heading).scope='col';
+    }
+    const body=node('tbody','',table);
+    const counts=items.map(()=>0);
+    for(const i of s.bag) counts[i]++;
+    counts.forEach((count,i)=>{
+      if(!count) return;
+      const row=node('tr','',body);
+      const unit=items[i][3];
+      node('th',name(i),row).scope='row';
+      for(const value of [String(count),unit+' G',unit*count+' G']) node('td',value,row);
+    });
+  } else {
+    node('p',tx('売却できる積荷はありません。','There is no cargo to sell.'),returnReview);
   }
-  const counts=items.map(()=>0);
-  for(const i of s.bag) counts[i]++;
-  manifestList.replaceChildren();
-  counts.forEach((count,i)=>{
-    if(count) node('li',name(i)+' · '+items[i][3]+' G × '+count+' = '+items[i][3]*count+' G',manifestList);
+  if(total>base) node('p',tx('精錬ボーナス','Refinery bonus')+' +'+(total-base)+' G',returnReview);
+  node('p',tx('売却合計','Total sale')+' · '+total+' G',returnReview);
+  const buttons=node('div','',returnReview,'return-actions');
+  action(buttons,tx('採掘に戻る','Keep mining'),()=>returnReview.close());
+  const confirmButton=action(buttons,tx('売却して帰還','Sell & return'),()=>{
+    if(!returnReview.open) return;
+    returnReview.close();
+    surface();
   });
-  if(total>base) node('li',tx('精錬ボーナス','Refinery bonus')+' +'+(total-base)+' G',manifestList);
+  confirmButton.classList.add('primary');
+  returnReview.showModal();
 }
 
 function updateHUD() {
@@ -393,7 +414,7 @@ function updateHUD() {
   el('auto').setAttribute('aria-pressed',String(auto));
   meter('fuel',s.fuel,fuelMax());meter('load',s.bag.length,capacity());meter('heat',s.heat,heatMax());
   el('status').textContent=status()+(storageOK?'':tx(' 端末内セーブが使えません。',' Local storage is unavailable.'));
-  updateManifest();
+  if(s.bag.length) el('home').textContent=t('home')+' · '+cargoValue().total+' G';
   updateStats();
 }
 function refresh(force=false) {
@@ -405,7 +426,7 @@ el('lang').addEventListener('click',()=>{s.lang=en()?'ja':'en';refresh(true);});
 el('left').addEventListener('click',()=>drill(-1));
 el('dig').addEventListener('click',()=>drill());
 el('right').addEventListener('click',()=>drill(1));
-el('home').addEventListener('click',surface);
+el('home').addEventListener('click',reviewReturn);
 el('auto').addEventListener('click',()=>{auto=!auto;if(auto)drill();else refresh();});
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
   tab=button.dataset.tab;
@@ -413,7 +434,7 @@ document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener(
   renderPanel();
 }));
 document.addEventListener('keydown',event=>{
-  if(event.altKey||event.ctrlKey||event.metaKey||event.repeat||event.target.matches('input,textarea,[contenteditable]')) return;
+  if(returnReview.open||event.altKey||event.ctrlKey||event.metaKey||event.repeat||event.target.matches('input,textarea,[contenteditable]')) return;
   const moves={ArrowLeft:-1,ArrowDown:0,ArrowRight:1};
   if(Object.prototype.hasOwnProperty.call(moves,event.key)) {event.preventDefault();drill(moves[event.key]);}
 });
