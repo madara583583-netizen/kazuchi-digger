@@ -1,0 +1,29 @@
+name: Kazuchi game health
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public game pages
+        run: |
+          failed=0
+          while read -r game url; do
+            if curl --fail --silent --show-error --location --max-time 10 --retry 1 --retry-all-errors --output /dev/null "$url"; then
+              printf '%s: reachable\n' "$game" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '::error::%s public page is unreachable\n' "$game"
+              printf '%s: unreachable\n' "$game" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done <<'GAMES'
+          Dungeon https://kazuchi-infinite-abyss.foamyridge8192.chatgpt.site/
+          GodsWorld https://kazuchi-gods-world.foamyridge8192.chatgpt.site/
+          Digger https://madara583583-netizen.github.io/kazuchi-digger/
+          LittleParadise https://madara583583-netizen.github.io/little-paradise/
+          GAMES
+          exit "$failed"
