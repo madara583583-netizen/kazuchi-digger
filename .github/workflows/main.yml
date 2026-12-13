@@ -36,5 +36,7 @@ jobs:
           GodsWorld https://kazuchi-gods-world.foamyridge8192.chatgpt.site/
           Digger https://madara583583-netizen.github.io/kazuchi-digger/
           LittleParadise https://madara583583-netizen.github.io/little-paradise/
+          HighJump https://kazuchi-bakuso-high-jump.foamyridge8192.chatgpt.site/
+          Aquarium https://kazuchi-aquarium.foamyridge8192.chatgpt.site/
           GAMES
           exit "$failed"
