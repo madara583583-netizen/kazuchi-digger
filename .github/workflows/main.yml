@@ -38,5 +38,8 @@ jobs:
           LittleParadise https://madara583583-netizen.github.io/little-paradise/
           HighJump https://kazuchi-bakuso-high-jump.foamyridge8192.chatgpt.site/
           Aquarium https://kazuchi-aquarium.foamyridge8192.chatgpt.site/
+          YonakiRamen https://kazuchi-yonaki-ramen.foamyridge8192.chatgpt.site/
+          OkamochiDelivery https://kazuchi-okamochi-delivery.foamyridge8192.chatgpt.site/
+          LastTrainLostAndFound https://kazuchi-last-train-lost-and-found.foamyridge8192.chatgpt.site/
           GAMES
           exit "$failed"
