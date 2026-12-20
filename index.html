@@ -26,12 +26,13 @@
 #pickup-guide{flex:2;font-size:.78rem;align-self:center}
 #mining-event{margin:0 8px 8px;font-size:.85rem;color:var(--gold)}
 </style>
-</head>
+<style>.kazuchi-play-guide{margin:0.4rem 0 0.7rem;}.kazuchi-play-guide{border:1px solid #a5c9a76b;border-radius:8px;padding:0 .85rem;color:inherit;background:#171e1b}.kazuchi-play-guide summary{min-height:44px;padding:.65rem 0;font-weight:700;cursor:pointer}.kazuchi-play-guide ol{margin:.35rem 0 .75rem;padding-inline-start:1.4rem}.kazuchi-play-guide p{margin:.13rem 0 .6rem}html[lang=ja] .kazuchi-play-guide [lang=en],html[lang=en] .kazuchi-play-guide [lang=ja]{display:none}</style></head>
 <body>
 <header><div><h1>KAZUCHI <strong>DIGGER</strong></h1><p data-t="subtitle">INFINITE DEPTHS / 無限採掘</p></div><button id="lang" aria-label="Language">EN</button></header>
 <main>
 <section class="field" aria-label="Mining">
 <div class="telemetry"><div><span data-t="depth">深度</span><b id="depth">0 m</b></div><div><span data-t="record">最深記録</span><b id="record">0 m</b></div><div><span data-t="credits">所持金</span><b id="credits">0 G</b></div></div>
+<details class="kazuchi-play-guide"><summary><span lang="ja">遊び方</span><span lang="en">How to play</span></summary><ol lang="ja"><li><strong>採掘する</strong><p>▼か下矢印で直進。左右ボタンか左右矢印で斜めに掘れます。斜めは燃料を多く使います。</p></li><li><strong>燃料・積載・熱を見る</strong><p>限界が近づいたら帰還。成果画面で採掘物の価値を確認してから売却できます。</p></li><li><strong>補給して、もっと深くへ</strong><p>拠点で補給や強化。6区画ごとの昇降機を開通させると、次はそこから出発できます。発見物は図鑑で確認できます。</p></li></ol><ol lang="en"><li><strong>Dig down</strong><p>Use Down to dig straight, or Left/Right to dig diagonally. Diagonal moves use more fuel.</p></li><li><strong>Watch fuel, cargo, and heat</strong><p>Head back before you hit a limit. The return screen shows what you mined and its value before you sell.</p></li><li><strong>Refuel and go deeper</strong><p>Refuel and upgrade at the base. Unlock lifts every six zones to start deeper on later runs. See your discoveries in the catalog.</p></li></ol></details>
 <div class="viewport"><canvas id="mine" width="320" height="216" aria-label="Underground map"></canvas><div id="zone"></div></div>
 <div class="meters"><div><label for="fuel" data-t="fuel">燃料</label> <span id="fuelText"></span><progress id="fuel"></progress></div><div><label for="load" data-t="cargo">積載</label> <span id="loadText"></span><progress id="load"></progress></div><div><label for="heat" data-t="heat">熱</label> <span id="heatText"></span><progress id="heat"></progress></div></div>
 <p id="status" role="status">地下マップを読み込んでいます…</p>
