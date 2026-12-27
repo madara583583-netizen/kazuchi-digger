@@ -41,5 +41,10 @@ jobs:
           YonakiRamen https://kazuchi-yonaki-ramen.foamyridge8192.chatgpt.site/
           OkamochiDelivery https://kazuchi-okamochi-delivery.foamyridge8192.chatgpt.site/
           LastTrainLostAndFound https://kazuchi-last-train-lost-and-found.foamyridge8192.chatgpt.site/
+          RailTown https://kazuchi-rail-town.foamyridge8192.chatgpt.site/
+          LastOnePercent https://kazuchi-last-one-percent.foamyridge8192.chatgpt.site/
+          MonsterSiege https://kazuchi-monster-siege.foamyridge8192.chatgpt.site/
+          LocalRailway https://kazuchi-local-railway.foamyridge8192.chatgpt.site/
+          GameLab https://kazuchi-game-lab-20261226.foamyridge8192.chatgpt.site/
           GAMES
           exit "$failed"
