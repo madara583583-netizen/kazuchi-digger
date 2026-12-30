@@ -47,5 +47,6 @@ jobs:
           LocalRailway https://kazuchi-local-railway.foamyridge8192.chatgpt.site/
           GameLab https://kazuchi-game-lab-20261226.foamyridge8192.chatgpt.site/
           WatchWorlds https://kazuchi-watch-worlds.foamyridge8192.chatgpt.site/
+          BeatTap https://kazuchi-beat-tap.foamyridge8192.chatgpt.site/
           GAMES
           exit "$failed"
